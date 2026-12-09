@@ -1,0 +1,16 @@
+# Configuración defensiva documentada en PowerShell (Windows 10)
+New-Item -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient" -Force
+New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient" -Name EnableMulticast -PropertyType DWord -Value 0 -Force
+Get-CimInstance Win32_NetworkAdapterConfiguration -Filter "IPEnabled=True" | Where-Object {$_.IPAddress -contains "10.7.98.10"} | Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments @{TcpipNetbiosOptions=2}
+Set-SmbClientConfiguration -RequireSecuritySignature $true -Force
+Set-SmbServerConfiguration -RequireSecuritySignature $true -Force
+
+# Verificación
+Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient" -Name EnableMulticast
+Get-CimInstance Win32_NetworkAdapterConfiguration -Filter "IPEnabled=True" | Select-Object Description, TcpipNetbiosOptions
+Get-SmbClientConfiguration | fl *signature*
+Get-SmbServerConfiguration | fl *signature*
+
+# Medida complementaria propuesta para mDNS; no se recibió captura de verificación de las reglas.
+# New-NetFirewallRule -DisplayName "Bloquear mDNS salida" -Direction Outbound -Protocol UDP -RemotePort 5353 -Action Block -Profile Any
+# New-NetFirewallRule -DisplayName "Bloquear mDNS entrada" -Direction Inbound -Protocol UDP -LocalPort 5353 -Action Block -Profile Any
